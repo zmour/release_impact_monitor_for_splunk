@@ -1,0 +1,348 @@
+<dashboard version="2" theme="dark">
+    <label>Before and after</label>
+    <description>Errors of one service over 3 days, with its releases.</description>
+    <definition><![CDATA[
+{
+  "title": "Before and after",
+  "description": "Errors of one service over 3 days, with its releases.",
+  "visualizations": {
+    "viz_01": {
+      "type": "splunk.image",
+      "options": {
+        "src": "/static/app/release_impact_monitor_for_splunk/tabs/overview_off.svg",
+        "preserveAspectRatio": true
+      },
+      "eventHandlers": [
+        {
+          "type": "drilldown.customUrl",
+          "options": {
+            "url": "/app/release_impact_monitor_for_splunk/overview",
+            "newTab": false
+          }
+        }
+      ]
+    },
+    "viz_02": {
+      "type": "splunk.image",
+      "options": {
+        "src": "/static/app/release_impact_monitor_for_splunk/tabs/detail_on.svg",
+        "preserveAspectRatio": true
+      },
+      "eventHandlers": [
+        {
+          "type": "drilldown.customUrl",
+          "options": {
+            "url": "/app/release_impact_monitor_for_splunk/detail",
+            "newTab": false
+          }
+        }
+      ]
+    },
+    "viz_03": {
+      "type": "splunk.image",
+      "options": {
+        "src": "/static/app/release_impact_monitor_for_splunk/tabs/quality_off.svg",
+        "preserveAspectRatio": true
+      },
+      "eventHandlers": [
+        {
+          "type": "drilldown.customUrl",
+          "options": {
+            "url": "/app/release_impact_monitor_for_splunk/quality",
+            "newTab": false
+          }
+        }
+      ]
+    },
+    "viz_04": {
+      "type": "splunk.image",
+      "options": {
+        "src": "/static/app/release_impact_monitor_for_splunk/tabs/guide_off.svg",
+        "preserveAspectRatio": true
+      },
+      "eventHandlers": [
+        {
+          "type": "drilldown.customUrl",
+          "options": {
+            "url": "/app/release_impact_monitor_for_splunk/guide",
+            "newTab": false
+          }
+        }
+      ]
+    },
+    "viz_05": {
+      "type": "splunk.rectangle",
+      "options": {
+        "fillColor": "#171A20",
+        "strokeColor": "#2A2F38",
+        "rx": 10
+      }
+    },
+    "viz_06": {
+      "type": "splunk.image",
+      "options": {
+        "src": "/static/app/release_impact_monitor_for_splunk/icons/app_trend.svg",
+        "preserveAspectRatio": true
+      }
+    },
+    "viz_07": {
+      "type": "splunk.markdown",
+      "options": {
+        "markdown": "## Before and after\nErrors of one service over 3 days, with its releases.",
+        "fontColor": "#E6E9EE",
+        "backgroundColor": "transparent",
+        "fontSize": "default"
+      }
+    },
+    "viz_08": {
+      "type": "splunk.area",
+      "options": {
+        "backgroundColor": "#171A20",
+        "legendDisplay": "off",
+        "xAxisTitleVisibility": "hide",
+        "yAxisTitleVisibility": "hide",
+        "showYMajorGridLines": true,
+        "seriesColors": [
+          "#C026D3"
+        ]
+      },
+      "dataSources": {
+        "primary": "errors"
+      },
+      "title": "Errors, in steps of 10 minutes"
+    },
+    "viz_09": {
+      "type": "splunk.table",
+      "options": {
+        "backgroundColor": "#171A20",
+        "tableFormat": {
+          "rowBackgroundColors": "> table | seriesByIndex(0) | pick(rowBg)",
+          "headerBackgroundColor": "#1F242D",
+          "headerColor": "#E6E9EE"
+        },
+        "columnFormat": {
+          "Service": {
+            "width": 260
+          },
+          "Version": {
+            "width": 220
+          },
+          "Verdict": {
+            "rowBackgroundColors": "> table | seriesByName(\"Verdict\") | matchValue(bg_verdict)",
+            "rowColors": "> table | seriesByName(\"Verdict\") | matchValue(fg_verdict)"
+          }
+        },
+        "count": 10,
+        "showInternalFields": false,
+        "font": "proportional"
+      },
+      "dataSources": {
+        "primary": "rel"
+      },
+      "title": "Releases of this service",
+      "context": {
+        "rowBg": [
+          "#171A20",
+          "#1A1E25"
+        ],
+        "bg_verdict": [
+          {
+            "match": "Incident",
+            "value": "#7A2E28"
+          },
+          {
+            "match": "Worse",
+            "value": "#7A2E28"
+          },
+          {
+            "match": "Watching",
+            "value": "#1E4A66"
+          },
+          {
+            "match": "Stable",
+            "value": "#2C5E2B"
+          },
+          {
+            "match": "Better",
+            "value": "#2C5E2B"
+          }
+        ],
+        "fg_verdict": [
+          {
+            "match": "Incident",
+            "value": "#FFFFFF"
+          },
+          {
+            "match": "Worse",
+            "value": "#FFFFFF"
+          },
+          {
+            "match": "Watching",
+            "value": "#FFFFFF"
+          },
+          {
+            "match": "Stable",
+            "value": "#FFFFFF"
+          },
+          {
+            "match": "Better",
+            "value": "#FFFFFF"
+          }
+        ]
+      }
+    }
+  },
+  "dataSources": {
+    "errors": {
+      "type": "ds.search",
+      "name": "errors",
+      "options": {
+        "query": "| inputlookup ri_errors\n| search service=$svc|s$\n| eval _time=slot\n| timechart span=10m sum(errors) as \"Errors\"",
+        "queryParameters": {
+          "earliest": "-24h@h",
+          "latest": "now"
+        }
+      }
+    },
+    "rel": {
+      "type": "ds.search",
+      "name": "rel",
+      "options": {
+        "query": "| inputlookup ri_releases\n| where released>=now()-2592000\n| eval verdict=coalesce(verdict,\"Watching\"), before=coalesce(before,0), after=coalesce(after,0), ratio=coalesce(ratio,1), incidents=coalesce(incidents,0)\n| search service=$svc|s$\n| sort 100 - released\n| eval released=strftime(released,\"%Y-%m-%d %H:%M\")\n| table released service version verdict before after ratio incidents author\n| rename released AS \"Released\", service AS \"Service\", version AS \"Version\", verdict AS \"Verdict\", before AS \"Errors before\", after AS \"Errors after\", ratio AS \"Times more\", incidents AS \"Incidents in 4 h\", author AS \"By\"",
+        "queryParameters": {
+          "earliest": "-24h@h",
+          "latest": "now"
+        }
+      }
+    }
+  },
+  "inputs": {
+    "in_s": {
+      "type": "input.text",
+      "title": "Service (* allowed)",
+      "options": {
+        "token": "svc",
+        "defaultValue": "*"
+      }
+    }
+  },
+  "defaults": {
+    "tokens": {
+      "default": {
+        "svc": {
+          "value": "*"
+        }
+      }
+    }
+  },
+  "layout": {
+    "type": "absolute",
+    "options": {
+      "width": 1440,
+      "height": 994,
+      "display": "auto",
+      "backgroundColor": "#0E1014",
+      "showTitleAndDescription": false
+    },
+    "structure": [
+      {
+        "item": "viz_01",
+        "type": "block",
+        "position": {
+          "x": 20,
+          "y": 14,
+          "w": 126,
+          "h": 40
+        }
+      },
+      {
+        "item": "viz_02",
+        "type": "block",
+        "position": {
+          "x": 154,
+          "y": 14,
+          "w": 191,
+          "h": 40
+        }
+      },
+      {
+        "item": "viz_03",
+        "type": "block",
+        "position": {
+          "x": 353,
+          "y": 14,
+          "w": 143,
+          "h": 40
+        }
+      },
+      {
+        "item": "viz_04",
+        "type": "block",
+        "position": {
+          "x": 504,
+          "y": 14,
+          "w": 102,
+          "h": 40
+        }
+      },
+      {
+        "item": "viz_05",
+        "type": "block",
+        "position": {
+          "x": 20,
+          "y": 66,
+          "w": 1400,
+          "h": 84
+        }
+      },
+      {
+        "item": "viz_06",
+        "type": "block",
+        "position": {
+          "x": 36,
+          "y": 80,
+          "w": 56,
+          "h": 56
+        }
+      },
+      {
+        "item": "viz_07",
+        "type": "block",
+        "position": {
+          "x": 104,
+          "y": 72,
+          "w": 1290,
+          "h": 74
+        }
+      },
+      {
+        "item": "viz_08",
+        "type": "block",
+        "position": {
+          "x": 20,
+          "y": 166,
+          "w": 1400,
+          "h": 360
+        }
+      },
+      {
+        "item": "viz_09",
+        "type": "block",
+        "position": {
+          "x": 20,
+          "y": 540,
+          "w": 1400,
+          "h": 420
+        }
+      }
+    ],
+    "globalInputs": [
+      "in_s"
+    ]
+  }
+}
+    ]]></definition>
+    <meta type="hiddenElements"><![CDATA[
+{"hideEdit": false, "hideOpenInSearch": false, "hideExport": false}
+    ]]></meta>
+</dashboard>
